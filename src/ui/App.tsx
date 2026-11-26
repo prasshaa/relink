@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { answerCopilot, runConfirmedWrite, type PendingWrite } from "../copilot/answer";
+import { GEMINI_MODEL_LABEL } from "../copilot/gemini";
 import { devGeminiKey, readSessionGeminiKey, writeSessionGeminiKey } from "../copilot/key";
 import { createStore, type Store } from "../domain/store";
 import { Button } from "./components/ui/button";
@@ -695,7 +696,7 @@ function Copilot(props: {
 }) {
   const [text, setText] = useState("Find Merchant Center gaps");
   const [draftKey, setDraftKey] = useState("");
-  const selectedMode = props.modelOn && (props.hasSessionKey || props.devKey) ? "Gemini 2.5 Flash" : "Rules mode";
+  const selectedMode = props.modelOn && (props.hasSessionKey || props.devKey) ? GEMINI_MODEL_LABEL : "Rules mode";
   return (
     <aside className="flex min-h-0 flex-col border-l border-[#dadce0] bg-white">
       <div className="flex items-center justify-between border-b border-[#dadce0] px-4 py-3">

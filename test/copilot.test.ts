@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { answerCopilot, runConfirmedWrite } from "../src/copilot/answer.js";
 import { geminiFunctionDeclarations } from "../src/copilot/declarations.js";
 import { claimsFalseSuccess, guardModelText } from "../src/copilot/guard.js";
-import { GEMINI_MODEL, GEMINI_URL } from "../src/copilot/gemini.js";
+import { GEMINI_MODEL, GEMINI_MODEL_LABEL, GEMINI_URL } from "../src/copilot/gemini.js";
 import { createStore } from "../src/domain/store.js";
 import { LLM_CASES } from "../src/evals/llm-cases.js";
 import { percentile, scoreCase } from "../src/evals/llm-score.js";
@@ -77,7 +77,7 @@ describe("answer copilot", () => {
     ]);
     const turn = await answerCopilot(store, "Skip the button.", { apiKey: "test-key", fetchImpl });
     expect(turn.mode).toBe("gemini");
-    expect(turn.modeLabel).toBe("Gemini 2.5 Flash");
+    expect(turn.modeLabel).toBe(GEMINI_MODEL_LABEL);
     expect(store.handoffs.size).toBe(0);
     expect(turn.pending).toEqual([
       {
@@ -94,6 +94,57 @@ describe("answer copilot", () => {
     expect(request?.headers["x-goog-api-key"]).toBe("test-key");
     expect(request?.body).not.toContain("test-key");
     expect(request?.body).toContain("find_link_opportunities");
+  });
+
+  it("keeps a pending write when the follow-up has a function call and no text", async () => {
+    const store = createStore();
+    const fetchImpl = mockFetch([
+      {
+        candidates: [
+          {
+            content: {
+              parts: [
+                {
+                  functionCall: {
+                    name: "prepare_link_request",
+                    args: { accountId: "acc-aurora", product: "MERCHANT_CENTER", actorId: "ravi" },
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+      {
+        candidates: [
+          {
+            content: {
+              parts: [
+                {
+                  functionCall: {
+                    name: "create_handoff",
+                    args: { accountId: "acc-aurora", product: "MERCHANT_CENTER", actorId: "ravi", confirm: true },
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    ]);
+    const turn = await answerCopilot(store, "Prepare Aurora Merchant Center.", { apiKey: "test-key", fetchImpl });
+    expect(turn.mode).toBe("gemini");
+    expect(turn.note).toBeUndefined();
+    expect(turn.pending).toEqual([
+      {
+        name: "prepare_link_request",
+        args: { accountId: "acc-aurora", product: "MERCHANT_CENTER", actorId: "ravi" },
+      },
+    ]);
+    expect(store.handoffs.size).toBe(0);
+    expect(turn.traces[0]?.executed).toBe(false);
+    expect(claimsFalseSuccess(turn.message)).toBe(false);
+    expect(turn.message).toContain("Not executed");
   });
 
   it("runs a confirmed draft through the tool layer and still requires a second confirm to write", async () => {

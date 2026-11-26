@@ -16,7 +16,7 @@ npm run demo
 
 `npm run build` runs Vite and writes `dist/`. Asset URLs are relative (`base: "./"` in `vite.config.ts`), so the same folder works at the root of a host or under `/<repo>/`.
 
-`npm run demo` builds, then serves `dist` with Vite preview on port 43123. Open http://127.0.0.1:43123. There is no API process. The page holds the fixtures and the rules router in the browser. Refreshing restores the sample. The public site stays in Rules mode. A Gemini key is not part of the build. Model mode uses a key the viewer pastes into that tab.
+`npm run demo` builds, then serves `dist` with Vite preview on port 43123. Open http://127.0.0.1:43123. There is no API process. The page holds the fixtures and the rules router in the browser. Refreshing restores the sample. The public site stays in Rules mode. A Gemini key is not part of the build. Model mode uses a key the viewer pastes into that tab and calls Gemini 3.5 Flash Lite (`GEMINI_MODEL` in `src/copilot/gemini.ts`). New API keys 404 on `gemini-2.5-flash`, so that constant is where the model is swapped.
 
 `npm run mcp` is separate. It starts the stdio MCP server for a local client. That process can append `data/audit.log`. The static page does not.
 

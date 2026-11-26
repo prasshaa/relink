@@ -1,6 +1,6 @@
 import type { Store } from "../domain/store.js";
 import { invokeTool } from "../tools/invoke.js";
-import { GeminiFailure, runModelTurn, type ModelTrace, type PendingWrite } from "./gemini.js";
+import { GeminiFailure, GEMINI_MODEL_LABEL, runModelTurn, type ModelTrace, type PendingWrite } from "./gemini.js";
 import { guardModelText } from "./guard.js";
 import { runCopilot, type CopilotStep } from "./route.js";
 
@@ -20,7 +20,7 @@ export type CopilotProposal = {
 
 export type CopilotTurn = {
   mode: "rules" | "gemini";
-  modeLabel: "Rules" | "Gemini 2.5 Flash";
+  modeLabel: "Rules" | typeof GEMINI_MODEL_LABEL;
   steps: CopilotStep[];
   proposal: CopilotProposal | null;
   message: string;
@@ -53,7 +53,7 @@ export async function answerCopilot(
     });
     return {
       mode: "gemini",
-      modeLabel: "Gemini 2.5 Flash",
+      modeLabel: GEMINI_MODEL_LABEL,
       steps: model.steps,
       proposal: null,
       message: model.message,

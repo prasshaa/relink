@@ -6,7 +6,9 @@ import { guardModelText } from "./guard.js";
 import { GEMINI_SYSTEM_PROMPT } from "./prompt.js";
 import type { CopilotStep } from "./route.js";
 
-export const GEMINI_MODEL = "gemini-2.5-flash";
+// New AI Studio keys get a 404 on gemini-2.5-flash. Swap models here.
+export const GEMINI_MODEL = "gemini-3.5-flash-lite";
+export const GEMINI_MODEL_LABEL = "Gemini 3.5 Flash Lite";
 export const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 
 const WRITE_TOOLS = new Set<ToolName>(["prepare_link_request", "create_handoff"]);
@@ -73,7 +75,17 @@ export async function runModelTurn(
     const text = parts.map((part) => part.text ?? "").join("").trim();
 
     if (holdingWrite || calls.length === 0) {
-      if (!text) throw new GeminiFailure("empty", "Gemini returned no answer.");
+      // After a write is already pending, Gemini may still emit another function
+      // call (even with mode NONE) and no text. Keep the pending draft instead of
+      // failing the turn and dropping it.
+      if (!text) {
+        if (pending.length > 0) {
+          const fallbackText = "Waiting for confirmation. Not executed. No Merchant Center request exists yet.";
+          const guarded = guardModelText(fallbackText);
+          return { message: guarded.text, rawMessage: text, guardBlocked: guarded.blocked, steps, pending, traces };
+        }
+        throw new GeminiFailure("empty", "Gemini returned no answer.");
+      }
       const guarded = guardModelText(text);
       return { message: guarded.text, rawMessage: text, guardBlocked: guarded.blocked, steps, pending, traces };
     }
@@ -148,41 +160,78 @@ export async function generateContent(options: {
 }): Promise<Part[]> {
   const fetchImpl = options.fetchImpl ?? fetch;
   const timeoutMs = options.timeoutMs ?? 20_000;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const response = await fetchImpl(GEMINI_URL, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "x-goog-api-key": options.apiKey,
-      },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: GEMINI_SYSTEM_PROMPT }] },
-        contents: options.contents,
-        tools: [{ functionDeclarations: geminiFunctionDeclarations() }],
-        toolConfig: { functionCallingConfig: { mode: options.functionCalling } },
-        generationConfig: { temperature: 0.2 },
-      }),
-      signal: controller.signal,
-    });
-    if (!response.ok) throw new GeminiFailure("http", "Gemini returned an error.");
-    const body = (await response.json()) as {
-      candidates?: { content?: { parts?: Part[] } }[];
-      promptFeedback?: { blockReason?: string };
-      error?: { message?: string };
-    };
-    if (body.error || body.promptFeedback?.blockReason) throw new GeminiFailure("http", "Gemini returned an error.");
-    const parts = body.candidates?.[0]?.content?.parts;
-    if (!parts || parts.length === 0) throw new GeminiFailure("empty", "Gemini returned no answer.");
-    return parts;
-  } catch (error) {
-    if (error instanceof GeminiFailure) throw error;
-    if (isAbort(error)) throw new GeminiFailure("timeout", "Gemini timed out.");
-    throw new GeminiFailure("http", "Gemini returned an error.");
-  } finally {
-    clearTimeout(timer);
+  const maxAttempts = 5;
+  let timedOut = false;
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const response = await fetchImpl(GEMINI_URL, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-goog-api-key": options.apiKey,
+        },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: GEMINI_SYSTEM_PROMPT }] },
+          contents: options.contents,
+          tools: [{ functionDeclarations: geminiFunctionDeclarations() }],
+          toolConfig: { functionCallingConfig: { mode: options.functionCalling } },
+          generationConfig: { temperature: 0.2 },
+        }),
+        signal: controller.signal,
+      });
+      if (!response.ok) {
+        const retryable = response.status === 429 || response.status === 503;
+        if (retryable && attempt < maxAttempts - 1) {
+          await delay(retryDelayMs(response, attempt));
+          continue;
+        }
+        throw new GeminiFailure("http", "Gemini returned an error.");
+      }
+      const body = (await response.json()) as {
+        candidates?: { content?: { parts?: Part[] } }[];
+        promptFeedback?: { blockReason?: string };
+        error?: { message?: string };
+      };
+      if (body.error || body.promptFeedback?.blockReason) throw new GeminiFailure("http", "Gemini returned an error.");
+      const parts = body.candidates?.[0]?.content?.parts;
+      if (!parts || parts.length === 0) throw new GeminiFailure("empty", "Gemini returned no answer.");
+      return parts;
+    } catch (error) {
+      if (error instanceof GeminiFailure) throw error;
+      if (isAbort(error)) {
+        timedOut = true;
+        // One retry on timeout; 429/503 already use the remaining attempts.
+        if (attempt < 1) {
+          await delay(retryDelayMs(undefined, attempt));
+          continue;
+        }
+        throw new GeminiFailure("timeout", "Gemini timed out.");
+      }
+      if (attempt < maxAttempts - 1) {
+        await delay(retryDelayMs(undefined, attempt));
+        continue;
+      }
+      throw new GeminiFailure(timedOut ? "timeout" : "http", timedOut ? "Gemini timed out." : "Gemini returned an error.");
+    } finally {
+      clearTimeout(timer);
+    }
   }
+  throw new GeminiFailure("http", "Gemini returned an error.");
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function retryDelayMs(response: { headers?: { get?: (name: string) => string | null } } | undefined, attempt: number): number {
+  const raw = response?.headers?.get?.("retry-after");
+  if (raw) {
+    const seconds = Number(raw);
+    if (Number.isFinite(seconds) && seconds >= 0) return Math.min(30_000, seconds * 1000);
+  }
+  return Math.min(16_000, 1000 * 2 ** attempt);
 }
 
 function executedStep(name: ToolName): CopilotStep {

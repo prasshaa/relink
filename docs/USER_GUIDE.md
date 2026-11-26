@@ -25,7 +25,7 @@ The left rail is Overview, Campaigns, Connected products, Opportunities, Access 
 
 **Notification** and **Reminder email** are fake and labelled SIMULATED. Opening them shows Lotus Tea and changes nothing.
 
-The **co-pilot** is closed until you open it from the rail, Ask co-pilot, or Prepare handoff. On the public demo it is a rules checklist. Model mode can call Gemini if you paste your own key for this tab; without a key it says Rules mode. How I got this names that mode and lists the steps. Confirm saves a local handoff. The line "No Merchant Center request exists yet" is the point.
+The **co-pilot** is closed until you open it from the rail, Ask co-pilot, or Prepare handoff. On the public demo it is a rules checklist. Model mode calls Gemini 3.5 Flash Lite if you paste your own key for this tab; without a key it says Rules mode. The model id is `GEMINI_MODEL`. New API keys cannot call `gemini-2.5-flash` (the API returns 404), so the constant is the place to swap it. How I got this names that mode and lists the steps. Confirm saves a local handoff. The line "No Merchant Center request exists yet" is the point.
 
 ## Tasks
 

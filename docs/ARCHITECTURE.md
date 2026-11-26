@@ -9,7 +9,7 @@ flowchart LR
   subgraph browser [Static site]
     UI[React UI]
     Router[Rules router]
-    Gemini[Gemini 2.5 Flash optional]
+    Gemini[Gemini 3.5 Flash Lite optional]
     Guard[Output check]
     Store[In-memory store]
     UI --> Router
@@ -76,7 +76,7 @@ This is the public-demo path. The router is a string match in `src/copilot/route
 | Derivation | `src/domain/engine.ts` | Eligibility stays as stored. Relationship, operational state, utilization, evidence, effective access, and Merchant Center path are computed |
 | Policy and tools | `src/domain/store.ts` | Proposals, handoffs, idempotency, re-checks, simulated propose/accept |
 | Intent router | `src/copilot/route.ts` | Default and fallback. Maps two demo phrases to tool calls |
-| Optional model | `src/copilot/gemini.ts`, `src/copilot/answer.ts`, `src/copilot/prompt.ts`, `src/copilot/guard.ts`, `src/copilot/declarations.ts` | Gemini 2.5 Flash function calling when a key is present. Output check blocks false claims that a Google request exists |
+| Optional model | `src/copilot/gemini.ts`, `src/copilot/answer.ts`, `src/copilot/prompt.ts`, `src/copilot/guard.ts`, `src/copilot/declarations.ts` | Gemini 3.5 Flash Lite function calling when a key is present. The id is `GEMINI_MODEL`. Output check blocks false claims that a Google request exists |
 | Tool schemas | `src/tools/schema.ts`, `src/tools/invoke.ts` | Zod inputs for MCP and for the Gemini declarations |
 | MCP entry | `src/mcp/stdio.ts` | Local stdio server. Writes the audit file |
 | Optional HTTP | `src/server/main.ts` | Same store behind JSON. The static UI does not call it |
@@ -101,7 +101,7 @@ Versions are the ones in `package.json` for this repo.
 | Tests | Vitest | 3.0.0 | `test/engine.test.ts` |
 | Schemas | Zod | 3.24.2 | MCP tool inputs |
 | MCP | `@modelcontextprotocol/sdk` | 1.22.0 | `src/mcp/stdio.ts` only |
-| LLM | Gemini API, model gemini-2.5-flash | REST, no SDK | Optional. Called from the browser only with a viewer key, or from `npm run eval:llm` with `GEMINI_API_KEY`. Not called by the Pages build |
+| LLM | Gemini API, `gemini-3.5-flash-lite` | REST, no SDK | Optional. New API keys 404 on `gemini-2.5-flash`, so the id lives in `GEMINI_MODEL` and can be swapped there. Called from the browser only with a viewer key, or from `npm run eval:llm` with `GEMINI_API_KEY`. Not called by the Pages build |
 
 Playwright is used by the screenshot script when present. It is not a dependency of the demo.
 

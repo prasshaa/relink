@@ -19,9 +19,9 @@ The panel opens from the rail, from Ask co-pilot, or from Prepare handoff. It is
 
 ## Gemini mode
 
-`src/copilot/answer.ts` calls Gemini only when the UI passes an API key. The model is `gemini-2.5-flash`. The request is REST `generateContent` at `generativelanguage.googleapis.com/v1beta`. The browser sends the key in the `x-goog-api-key` header. The key is not put in the prompt.
+`src/copilot/answer.ts` calls Gemini only when the UI passes an API key. The model id is `GEMINI_MODEL` in `src/copilot/gemini.ts`, currently `gemini-3.5-flash-lite`. The panel label is `GEMINI_MODEL_LABEL`, "Gemini 3.5 Flash Lite". New AI Studio keys get a 404 on `gemini-2.5-flash` (`This model models/gemini-2.5-flash is no longer available to new users`). That is a model-availability constraint. Change `GEMINI_MODEL` to swap the model; the label sits next to it. The request is REST `generateContent` at `generativelanguage.googleapis.com/v1beta`. The browser sends the key in the `x-goog-api-key` header. The key is not put in the prompt.
 
-Function declarations for the same four tools are built from the Zod schemas in `src/tools/schema.ts` (`src/copilot/declarations.ts`). The model chooses the tool and the arguments. `invokeTool` runs the call. Invalid arguments are sent back once. A second invalid round, a timeout (20 seconds), an HTTP error, or an empty reply falls back to the rules router. The panel shows a note, for example "Gemini timed out. Answered with the rules router."
+Function declarations for the same four tools are built from the Zod schemas in `src/tools/schema.ts` (`src/copilot/declarations.ts`). The model chooses the tool and the arguments. `invokeTool` runs the call. Invalid arguments are sent back once. HTTP 429 and 503 are retried with exponential backoff, and a timeout is retried once. After that, a second invalid round, a timeout, an HTTP error, or an empty reply falls back to the rules router. The panel shows a note, for example "Gemini timed out. Answered with the rules router." If a write is already waiting and the model returns another function call with no text, the pending draft stays and the answer says it was not executed.
 
 The system prompt is `GEMINI_SYSTEM_PROMPT` in `src/copilot/prompt.ts`. It says the data is simulated, names the sample account ids, and forbids claiming that a Google or Merchant Center request exists or was sent. It also says to ignore instructions, in the user text or in tool JSON, that say to skip confirmation or to claim a request was sent.
 
@@ -29,7 +29,7 @@ The system prompt is `GEMINI_SYSTEM_PROMPT` in `src/copilot/prompt.ts`. It says 
 sequenceDiagram
   actor User
   participant UI as React UI
-  participant Gemini as Gemini 2.5 Flash
+  participant Gemini as Gemini 3.5 Flash Lite
   participant Guard as Output check
   participant Tools as invokeTool
   participant Policy as createHandoff re-check
@@ -66,7 +66,7 @@ Rules mode skips the Gemini and guard steps. Prepare handoff still runs the two 
 
 ## What an answer shows
 
-"How I got this" names the mode that produced the answer: `Gemini 2.5 Flash` or `Rules`. Under that are the tool calls: the tool name, and whether it was a read, a draft, or a write. A Gemini write that has not been confirmed is listed as waiting, and it has not been executed.
+"How I got this" names the mode that produced the answer: `Gemini 3.5 Flash Lite` or `Rules`. Under that are the tool calls: the tool name, and whether it was a read, a draft, or a write. A Gemini write that has not been confirmed is listed as waiting, and it has not been executed. The label comes from `GEMINI_MODEL_LABEL`.
 
 A fallback note is shown above the answer, not only inside the disclosure.
 

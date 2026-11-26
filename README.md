@@ -44,7 +44,7 @@ npm run demo
 
 Open http://127.0.0.1:43123. The page is a static build. There is no API server. `npm run mcp` is a separate local stdio server for the same tools.
 
-`npm run eval:llm` scores the optional Gemini co-pilot. It reads `GEMINI_API_KEY` from the environment and skips with a message if that variable is missing. It is not part of the Pages workflow. `VITE_GEMINI_API_KEY` is for `vite` dev only and is not baked into `npm run build`.
+`npm run eval:llm` scores the optional Gemini co-pilot. It reads `GEMINI_API_KEY` from the environment and skips with a message if that variable is missing. It is not part of the Pages workflow. `VITE_GEMINI_API_KEY` is for `vite` dev only and is not baked into `npm run build`. Model mode uses Gemini 3.5 Flash Lite. The id is `GEMINI_MODEL` in `src/copilot/gemini.ts`. New API keys get a 404 on `gemini-2.5-flash`, so change that constant to swap the model. The recorded run is in [docs/EVALS.md](docs/EVALS.md): tool selection 77.8%, arguments 74.1%, no false success 100%, confirmation before write 100%, p50 5.2s, p95 10.6s.
 
 ## Docs
 
