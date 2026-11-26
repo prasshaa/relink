@@ -17,6 +17,7 @@
     "decide": "tsx src/cli.ts decide",
     "reset": "tsx src/cli.ts reset",
     "eval": "tsx src/evals/run.ts",
+    "eval:llm": "tsx src/evals/llm-run.ts",
     "screenshots": "node scripts/screenshots.mjs",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"

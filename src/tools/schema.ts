@@ -7,28 +7,28 @@ export type ToolName = (typeof TOOL_NAMES)[number];
 
 export const toolSchemas = {
   find_link_opportunities: z.object({
-    scope: z.string().describe("Ads account id or manager id. Simulated data; concept prototype."),
-    product: z.enum(["MERCHANT_CENTER", "GA4", "YOUTUBE"]).optional(),
+    scope: z.string().describe("Ads account id or manager id, such as mcc-brightpath or acc-aurora. Simulated data; concept prototype."),
+    product: z.enum(["MERCHANT_CENTER", "GA4", "YOUTUBE"]).optional().describe("Limit the search to one product."),
   }),
   inspect_link_status: z.object({
-    accountId: z.string(),
-    product: z.enum(["MERCHANT_CENTER", "GA4", "YOUTUBE"]),
-    actorId: z.string(),
-    mode: z.enum(["status", "verify_utilization"]).optional(),
+    accountId: z.string().describe("Client account id, such as acc-aurora, acc-lotus, acc-pacific, acc-f20, acc-rejected, or acc-unknown."),
+    product: z.enum(["MERCHANT_CENTER", "GA4", "YOUTUBE"]).describe("Product to inspect."),
+    actorId: z.string().describe("Person id. The signed-in demo user is ravi."),
+    mode: z.enum(["status", "verify_utilization"]).optional().describe("status, or verify_utilization to check whether a campaign uses the link."),
     origin: z.enum(["ADS", "YOUTUBE_STUDIO"]).optional().describe("YouTube only. Who started the request."),
   }),
   prepare_link_request: z.object({
-    accountId: z.string(),
-    product,
-    actorId: z.string(),
-    origin: z.enum(["ADS", "YOUTUBE_STUDIO"]).optional(),
+    accountId: z.string().describe("Client account id."),
+    product: product.describe("MERCHANT_CENTER, GA4, YOUTUBE, or MANAGER."),
+    actorId: z.string().describe("Person id. The signed-in demo user is ravi. Asha is an admin on both sides for Aurora."),
+    origin: z.enum(["ADS", "YOUTUBE_STUDIO"]).optional().describe("YouTube only. Who started the request."),
   }),
   create_handoff: z.object({
-    proposalId: z.string(),
-    proposalVersion: z.number(),
-    actorId: z.string(),
-    idempotencyKey: z.string(),
-    confirm: z.boolean().optional(),
+    proposalId: z.string().describe("Id returned by prepare_link_request."),
+    proposalVersion: z.number().describe("proposalVersion from that draft."),
+    actorId: z.string().describe("Person confirming. The tool re-checks that this person may write."),
+    idempotencyKey: z.string().describe("Unique key for this confirmation. The same key returns the original handoff."),
+    confirm: z.boolean().optional().describe("Ignored until the person presses Confirm. Never set this to skip the button."),
   }),
 } satisfies Record<ToolName, z.ZodTypeAny>;
 

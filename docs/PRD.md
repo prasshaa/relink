@@ -12,7 +12,7 @@
 
 Advertisers connect Google Ads to Merchant Center, YouTube, and Google Analytics 4 (GA4) so campaigns and measurement can use those products. The work stalls in four places: finding the right connection, getting a second person to approve it, following a path that is different for each product, and moving from "the link exists" to "a campaign is configured" to "the campaign is actually serving."
 
-Relink is a concept for that sequence inside Data manager, Connected products. The prototype assistant is a rules router, not a model. It reads the sample and drafts a handoff. A person confirms. The same checks that guard the MCP server run in the browser before anything is stored, and the only thing stored is a local task. The screen then says that no Merchant Center request exists yet.
+Relink is a concept for that sequence inside Data manager, Connected products. The public demo assistant is a rules router. An optional Gemini 2.5 Flash mode can pick the same tools when the viewer pastes a key into that browser tab. The Pages build does not contain a key, and without one the panel stays in Rules mode. Either way it reads the sample and drafts a handoff. A person confirms. The same checks that guard the MCP server run in the browser before anything is stored, and the only thing stored is a local task. The screen then says that no Merchant Center request exists yet. The model is not allowed to say otherwise: the prompt forbids it, and an output check rewrites a sentence that claims a Google request exists.
 
 The current screen is a Google Ads-style shell: app bar, left rail, dense table, and an overlay drawer. Opportunities leads with three cards. The co-pilot starts closed. The drawer's filled button follows the link: Propose only when it is not linked, and Set up a product-based campaign when Merchant Center is linked and unused. Evidence is the words Verified, Inferred, or Unknown. A small chip says Concept, not a Google product.
 
@@ -169,7 +169,7 @@ When evidence is Unknown, the tool returns abstain and a reason, and does not gu
 
 ## 11. Agentic layer and safety
 
-MCP is the protocol for a local assistant. It does not, by itself, authorize anyone. There is no claim of Gemini, a Google surface, or a third-party agent.
+MCP is the protocol for a local assistant. It does not, by itself, authorize anyone. There is no claim of a Google surface or a third-party agent integration. Gemini is an optional model for this prototype's co-pilot only. The public demo does not call it unless the viewer brings a key.
 
 | Tool | Kind | Behaviour |
 | --- | --- | --- |
@@ -182,9 +182,18 @@ Documented and not built: explain_link_recommendation, review_effective_access, 
 
 Before every write the server re-checks the actor, the ads account, the product account, that external approval is still required, and that proposalVersion still matches. Failures are explicit: PERMISSION_DENIED, DUPLICATE_PENDING, STATE_CHANGED, EXTERNAL_APPROVAL_REQUIRED, MCC_LIMIT_REACHED, CONFIRMATION_REQUIRED. A missing confirm is CONFIRMATION_REQUIRED. The same idempotency key returns the original handoff. Every call appends a JSON line to data/audit.log. No tool calls Google or changes access.
 
-The co-pilot panel is the client. Each call is a collapsible row: tool name, read, draft, or write, and a one-line result. A draft renders as Approval required, with Confirm.
+The co-pilot panel is the client. How I got this names the mode, Rules or Gemini 2.5 Flash, then the tool calls. A draft or a write from the model renders as confirmation required. Confirm is what runs it. A draft that the rules router already prepared still renders as Approval required, with Confirm, before `create_handoff`.
 
-Twelve synthetic evals lock the paths, the GA4 non-invite, both YouTube directions, and the failure codes. They are not production proof. artifacts/eval-report.json says so.
+Twelve synthetic evals lock the paths, the GA4 non-invite, both YouTube directions, and the failure codes. They are not production proof. artifacts/eval-report.json says so. A separate `npm run eval:llm` script scores tool choice, arguments, the no-false-success check, confirmation before write, and latency on 27 utterances. It is not run in CI. Its results are pending a local run with `GEMINI_API_KEY`. See [EVALS.md](EVALS.md).
+
+### Risks of the optional model
+
+- A viewer key lives in `sessionStorage` and is sent to Google's Gemini API from the browser. Anyone who can use the devtools of that tab can read it. The public site does not ship one.
+- Setting `VITE_GEMINI_API_KEY` during `vite build` is rejected by the Vite config: only development mode injects it, and production injects an empty string. The Pages workflow does not set either key. A key committed in `.env` would still be a mistake; `.env` and `.env.*` are gitignored, with `.env.example` kept.
+- The model can still ask for a bad tool or claim a request was sent. Invalid arguments fall back to the rules router. Claims that a Google or Merchant Center request exists are rewritten in code. That check is not a proof that every paraphrase is caught. The LLM eval's no-false-success score is the place that gets measured, and it has not been run in this commit.
+- Prompt text inside the user message, or inside tool JSON, can tell the model to skip confirmation. The prompt says to ignore that, and the write still does not run until Confirm. The tool function re-checks.
+- Latency and refusal quality depend on Gemini. The rules router remains the path when the call fails, so the Aurora demo still answers with no key.
+- This is not a Google Ads or Merchant Center integration. A successful local handoff is not a link request.
 
 ## 12. MCC scenario
 
@@ -241,7 +250,7 @@ Proposed and illustrative. None of these have been measured here.
 
 ## 15. Scope and deferrals
 
-**Built.** The mock and the evidence engine. Connected products. Link details with the two-role simulation and the failure list. Opportunities with sort, filter, and mock actions. Static access preview. Four MCP tools with the write checks. Co-pilot panel, simulated notification, simulated email. Twelve evals and the unit tests.
+**Built.** The mock and the evidence engine. Connected products. Link details with the two-role simulation and the failure list. Opportunities with sort, filter, and mock actions. Static access preview. Four MCP tools with the write checks. Co-pilot panel in Rules mode, plus an optional Gemini mode that stays off without a viewer key. Simulated notification, simulated email. Twelve rules evals, the unit tests, and an LLM eval script whose results are pending a local run.
 
 **Not built.** Interactive access changes. explain_link_recommendation, review_effective_access, propose_access_change. Connector setup. A discrepancy explainer. A 25-to-30-case eval set. A live Google call. Business Manager auto-link is specified and not present in the hero sample, so path D is implemented in the path selector and not demonstrated on a screen.
 

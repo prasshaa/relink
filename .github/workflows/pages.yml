@@ -25,6 +25,7 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run eval
+      # Do not set GEMINI_API_KEY or VITE_GEMINI_API_KEY. The public site stays in rules mode.
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:

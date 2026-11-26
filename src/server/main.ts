@@ -1,7 +1,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
-import { runCopilot } from "../copilot/route.js";
+import { answerCopilot } from "../copilot/answer.js";
 import { createStore } from "../domain/store.js";
 import { persistAudit } from "../node/audit-file.js";
 import { TODAY } from "../domain/time.js";
@@ -49,7 +49,10 @@ async function route(url: URL, req: IncomingMessage, res: ServerResponse) {
   }
   if (req.method === "POST" && url.pathname === "/api/copilot") {
     const body = await readBody(req);
-    const answer = runCopilot(store, String(body.utterance ?? ""), String(body.actorId ?? "ravi"));
+    const answer = await answerCopilot(store, String(body.utterance ?? ""), {
+      apiKey: process.env.GEMINI_API_KEY,
+      actorId: String(body.actorId ?? "ravi"),
+    });
     send(res, 200, { ...answer, state: store.view() });
     return;
   }

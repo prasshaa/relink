@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { runCopilot } from "../copilot/route";
+import { answerCopilot, runConfirmedWrite, type PendingWrite } from "../copilot/answer";
+import { devGeminiKey, readSessionGeminiKey, writeSessionGeminiKey } from "../copilot/key";
 import { createStore, type Store } from "../domain/store";
 import { Button } from "./components/ui/button";
 
@@ -32,7 +33,7 @@ type Proposal = {
   draftMessage: string;
   explanation: string;
   accountId: string;
-  product: ProductId;
+  product: string;
 };
 type Step = { tool: string; type: "read" | "draft" | "write"; summary: string };
 type State = {
@@ -93,6 +94,11 @@ export function App() {
   const [answer, setAnswer] = useState<string | null>(null);
   const [handoffNote, setHandoffNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [modelOn, setModelOn] = useState(false);
+  const [sessionKey, setSessionKey] = useState("");
+  const [answerMode, setAnswerMode] = useState("Rules");
+  const [fallbackNote, setFallbackNote] = useState<string | null>(null);
+  const [pendingWrites, setPendingWrites] = useState<PendingWrite[]>([]);
   const [viewAs, setViewAs] = useState<"mc" | "ads">("mc");
   const [showRest, setShowRest] = useState(false);
   const [page, setPage] = useState(0);
@@ -108,6 +114,10 @@ export function App() {
   function refresh() {
     setData(store.view() as unknown as State);
   }
+
+  useEffect(() => {
+    setSessionKey(readSessionGeminiKey());
+  }, []);
 
   useEffect(() => {
     if (!toast) return;
@@ -142,16 +152,49 @@ export function App() {
   const paged = (showRest ? opportunities : heroes).slice(page * pageSize, page * pageSize + pageSize);
   const accountName = data?.heroes.find((item) => item.id === accountId)?.name ?? data?.manager.name ?? "";
 
-  function ask(utterance: string) {
+  async function ask(utterance: string) {
     setBusy(true);
     setHandoffNote(null);
+    setFallbackNote(null);
+    setPendingWrites([]);
     setCopilotOpen(true);
-    const body = runCopilot(store, utterance, "ravi");
-    setSteps(body.steps);
-    setProposal(body.proposal);
-    setAnswer(body.message);
-    refresh();
-    setBusy(false);
+    const key = modelOn ? sessionKey || devGeminiKey() : "";
+    try {
+      const body = await answerCopilot(store, utterance, { apiKey: key || undefined, actorId: "ravi" });
+      setSteps(body.steps);
+      setProposal(body.proposal);
+      setAnswer(body.message);
+      setAnswerMode(body.modeLabel);
+      setFallbackNote(body.note ?? null);
+      setPendingWrites(body.pending);
+      refresh();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function confirmQueuedWrite() {
+    const next = pendingWrites[0];
+    if (!next) return;
+    setBusy(true);
+    try {
+      const outcome = await runConfirmedWrite(store, next);
+      setSteps((currentSteps) => [...currentSteps, outcome.step]);
+      setAnswer(outcome.message);
+      if (outcome.proposal) {
+        setProposal(outcome.proposal);
+        setPendingWrites((queue) => queue.slice(1).filter((item) => item.name !== "create_handoff"));
+      } else {
+        setPendingWrites((queue) => queue.slice(1));
+      }
+      if (outcome.handoffMessage) setHandoffNote(outcome.handoffMessage);
+      refresh();
+      if (next.name === "create_handoff" && outcome.ok) {
+        setToast("Handoff saved in this sample. No Merchant Center request exists yet.");
+      }
+    } finally {
+      setBusy(false);
+    }
   }
 
   function confirm() {
@@ -307,10 +350,26 @@ export function App() {
               proposal={proposal}
               answer={answer}
               note={handoffNote}
+              fallbackNote={fallbackNote}
+              answerMode={answerMode}
               busy={busy}
+              modelOn={modelOn}
+              hasSessionKey={sessionKey.length > 0}
+              devKey={devGeminiKey().length > 0}
+              pending={pendingWrites[0] ?? null}
+              onToggleModel={setModelOn}
+              onSaveKey={(value) => {
+                writeSessionGeminiKey(value);
+                setSessionKey(value.trim());
+              }}
+              onClearKey={() => {
+                writeSessionGeminiKey("");
+                setSessionKey("");
+              }}
               onClose={() => setCopilotOpen(false)}
               onAsk={(utterance) => void ask(utterance)}
               onConfirm={() => void confirm()}
+              onConfirmPending={() => void confirmQueuedWrite()}
               onSimulate={() => void simulate()}
             />
           )}
@@ -618,13 +677,25 @@ function Copilot(props: {
   proposal: Proposal | null;
   answer: string | null;
   note: string | null;
+  fallbackNote: string | null;
+  answerMode: string;
   busy: boolean;
+  modelOn: boolean;
+  hasSessionKey: boolean;
+  devKey: boolean;
+  pending: PendingWrite | null;
+  onToggleModel: (on: boolean) => void;
+  onSaveKey: (value: string) => void;
+  onClearKey: () => void;
   onClose: () => void;
   onAsk: (utterance: string) => void;
   onConfirm: () => void;
+  onConfirmPending: () => void;
   onSimulate: () => void;
 }) {
   const [text, setText] = useState("Find Merchant Center gaps");
+  const [draftKey, setDraftKey] = useState("");
+  const selectedMode = props.modelOn && (props.hasSessionKey || props.devKey) ? "Gemini 2.5 Flash" : "Rules mode";
   return (
     <aside className="flex min-h-0 flex-col border-l border-[#dadce0] bg-white">
       <div className="flex items-center justify-between border-b border-[#dadce0] px-4 py-3">
@@ -632,11 +703,50 @@ function Copilot(props: {
         <button className="text-sm text-[#1a73e8]" onClick={props.onClose}>Hide</button>
       </div>
       <div className="min-h-0 flex-1 space-y-3 overflow-auto p-4">
+        <div className="rounded-lg border border-[#dadce0] p-3">
+          <label className="flex items-center justify-between gap-3 text-xs">
+            <span className="font-medium">Model mode</span>
+            <input aria-label="Model mode" type="checkbox" checked={props.modelOn} onChange={(event) => props.onToggleModel(event.target.checked)} />
+          </label>
+          <p className="mt-1 text-[11px] text-[#5f6368]">{selectedMode}</p>
+          {props.modelOn && (
+            <form
+              className="mt-2 space-y-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (!draftKey.trim()) return;
+                props.onSaveKey(draftKey);
+                setDraftKey("");
+              }}
+            >
+              <input
+                className="w-full rounded border border-[#dadce0] px-2 py-1 text-xs"
+                type="password"
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="Gemini API key, this tab only"
+                aria-label="Gemini API key"
+                value={draftKey}
+                onChange={(event) => setDraftKey(event.target.value)}
+              />
+              <div className="flex gap-2">
+                <Button size="sm" type="submit" disabled={!draftKey.trim()}>Save key</Button>
+                {props.hasSessionKey && (
+                  <Button size="sm" type="button" variant="outline" onClick={props.onClearKey}>Clear</Button>
+                )}
+              </div>
+            </form>
+          )}
+          {props.modelOn && props.hasSessionKey && <p className="mt-2 text-[11px] text-[#5f6368]">Key stored for this tab only.</p>}
+          {props.modelOn && props.devKey && !props.hasSessionKey && <p className="mt-2 text-[11px] text-[#5f6368]">Using the local dev key. It is not in the public build.</p>}
+        </div>
         <p className="text-xs leading-relaxed text-[#5f6368]">Drafts stay here until you confirm. Confirm does not create a Google link.</p>
+        {props.fallbackNote && <p className="rounded bg-[#fef7e0] px-2 py-1 text-xs leading-relaxed text-[#b06000]">{props.fallbackNote}</p>}
         {props.answer && <p className="text-sm leading-relaxed">{props.answer}</p>}
-        {props.steps.length > 0 && (
+        {(props.answer || props.steps.length > 0) && (
           <details className="text-sm">
             <summary className="cursor-pointer text-[#1a73e8]">How I got this</summary>
+            <p className="mt-2 text-xs text-[#5f6368]">{props.answerMode}</p>
             <ol className="mt-2 space-y-2">
               {props.steps.map((step, index) => (
                 <li key={`${step.tool}-${index}`}>
@@ -647,15 +757,30 @@ function Copilot(props: {
             </ol>
           </details>
         )}
+        {props.pending && (
+          <article className="rounded-lg border border-[#dadce0] p-3 text-sm">
+            <div className="text-xs font-medium uppercase tracking-wide text-[#b06000]">Confirmation required</div>
+            <p className="mt-2 text-[#3c4043]">
+              {props.pending.name === "prepare_link_request"
+                ? "Run the draft for prepare_link_request. Nothing is sent to Google."
+                : "Save a local handoff with create_handoff. This does not create a Google or Merchant Center request."}
+            </p>
+            <Button className="mt-3" size="sm" disabled={props.busy} onClick={props.onConfirmPending}>Confirm</Button>
+          </article>
+        )}
         {props.proposal && (
           <article className="rounded-lg border border-[#dadce0] p-3 text-sm shadow-[0_1px_2px_rgba(60,64,67,.15)]">
             <div className="text-xs font-medium uppercase tracking-wide text-[#b06000]">Approval required</div>
             <dl className="mt-2 space-y-1">
-              <div className="flex justify-between gap-3"><dt className="text-[#5f6368]">Account</dt><dd>Aurora Retail</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-[#5f6368]">Account</dt><dd>{accountLabel(props.proposal.accountId)}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-[#5f6368]">Product</dt><dd>{label(props.proposal.product)}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-[#5f6368]">Who must approve</dt><dd>{props.proposal.approverName}</dd></div>
             </dl>
-            <p className="mt-2 text-[#3c4043]">Next step: {props.proposal.approverName} proposes the link. An Ads admin accepts it.</p>
+            <p className="mt-2 text-[#3c4043]">
+              {props.proposal.accountId === "acc-aurora" && props.proposal.product === "MERCHANT_CENTER"
+                ? `Next step: ${props.proposal.approverName} proposes the link. An Ads admin accepts it.`
+                : props.proposal.explanation}
+            </p>
             <Button className="mt-3" size="sm" disabled={props.busy} onClick={props.onConfirm}>Confirm</Button>
           </article>
         )}
@@ -832,9 +957,17 @@ function Node({ title, body }: { title: string; body: string }) {
   return <article className="rounded-lg border border-[#dadce0] p-3"><h3 className="text-sm font-medium">{title}</h3><p className="mt-1 text-xs leading-relaxed text-[#5f6368]">{body}</p></article>;
 }
 
-function label(product: ProductId): string {
+function accountLabel(id: string): string {
+  if (id === "acc-aurora") return "Aurora Retail";
+  if (id === "acc-lotus") return "Lotus Tea";
+  if (id === "acc-pacific") return "Pacific Bikes";
+  return id;
+}
+
+function label(product: string): string {
   if (product === "MERCHANT_CENTER") return "Merchant Center";
   if (product === "GA4") return "GA4";
+  if (product === "MANAGER") return "Manager";
   return "YouTube";
 }
 

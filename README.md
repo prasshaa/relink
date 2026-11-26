@@ -14,7 +14,7 @@ Three situations carry the demo:
 
 [https://prasshaa.github.io/relink/](https://prasshaa.github.io/relink/)
 
-The GitHub Actions workflow publishes this site from `main` to GitHub Pages.
+The GitHub Actions workflow publishes this site from `main` to GitHub Pages. The public demo runs in Rules mode. It does not ship a Gemini key. Model mode in the co-pilot panel uses a key you paste for that tab only, stored in `sessionStorage`. Without a key the panel says Rules mode.
 
 ## Screens
 
@@ -43,6 +43,8 @@ npm run demo
 ```
 
 Open http://127.0.0.1:43123. The page is a static build. There is no API server. `npm run mcp` is a separate local stdio server for the same tools.
+
+`npm run eval:llm` scores the optional Gemini co-pilot. It reads `GEMINI_API_KEY` from the environment and skips with a message if that variable is missing. It is not part of the Pages workflow. `VITE_GEMINI_API_KEY` is for `vite` dev only and is not baked into `npm run build`.
 
 ## Docs
 
