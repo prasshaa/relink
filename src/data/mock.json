@@ -1,0 +1,251 @@
+{
+  "today": "2026-11-26",
+  "limits": {
+    "maxDirectManagers": 3,
+    "maxManagerAboveManager": 1,
+    "maxDepth": 5,
+    "maxPendingManagerInvitations": 20
+  },
+  "people": [
+    { "id": "ravi", "name": "Ravi", "email": "ravi@brightpath.example" },
+    { "id": "meera", "name": "Meera", "email": "meera@brightpath.example" },
+    { "id": "sam", "name": "Sam", "email": "sam@brightpath.example" },
+    { "id": "tara", "name": "Tara", "email": "tara@brightpath.example" },
+    { "id": "kiran", "name": "Kiran", "email": "kiran@pacificbikes.example" },
+    { "id": "reports-svc", "name": "reports-svc", "email": "reports-svc@reporting-tool.example" },
+    { "id": "dev", "name": "Dev", "email": "dev@auroraretail.example" },
+    { "id": "lin", "name": "Lin", "email": "lin@lotustea.example" },
+    { "id": "ana", "name": "Ana", "email": "ana@pacificbikes.example" },
+    { "id": "priya", "name": "Priya", "email": "priya@auroraretail.example" },
+    { "id": "sora", "name": "Sora", "email": "sora@lotustea.example" },
+    { "id": "nia", "name": "Nia", "email": "nia@lotustea.example" },
+    { "id": "asha", "name": "Asha", "email": "asha@auroraretail.example" },
+    { "id": "noor", "name": "Noor", "email": "noor@northspa.example" },
+    { "id": "owen", "name": "Owen", "email": "owen@rejected-outfitters.example" }
+  ],
+  "managers": [
+    {
+      "id": "mcc-brightpath",
+      "name": "Brightpath Media",
+      "users": [
+        { "personId": "ravi", "role": "ADMIN" },
+        { "personId": "meera", "role": "STANDARD" },
+        { "personId": "sam", "role": "STANDARD" },
+        { "personId": "tara", "role": "READ_ONLY" }
+      ]
+    },
+    {
+      "id": "mcc-owner",
+      "name": "Owner MCC",
+      "users": [{ "personId": "kiran", "role": "ADMIN" }]
+    },
+    {
+      "id": "mcc-reporting",
+      "name": "Reporting Tool MCC",
+      "users": [{ "personId": "reports-svc", "role": "READ_ONLY" }]
+    },
+    { "id": "mcc-agencyb", "name": "Northwind Digital", "users": [] }
+  ],
+  "accounts": [
+    {
+      "id": "acc-aurora",
+      "name": "Aurora Retail",
+      "vertical": "ECOMMERCE",
+      "objective": "Apparel e-commerce. Search only.",
+      "directUsers": [{ "personId": "dev", "role": "ADMIN" }],
+      "agencyOwnerId": "ravi"
+    },
+    {
+      "id": "acc-lotus",
+      "name": "Lotus Tea",
+      "vertical": "ECOMMERCE",
+      "objective": "D2C tea. Search, with Performance Max planned.",
+      "directUsers": [{ "personId": "lin", "role": "ADMIN" }],
+      "agencyOwnerId": "meera"
+    },
+    {
+      "id": "acc-pacific",
+      "name": "Pacific Bikes",
+      "vertical": "ECOMMERCE",
+      "objective": "Bike retailer. Search only.",
+      "directUsers": [{ "personId": "ana", "role": "ADMIN" }],
+      "agencyOwnerId": "ravi"
+    }
+  ],
+  "edges": [
+    { "managerId": "mcc-brightpath", "clientId": "acc-aurora", "owner": false, "status": "ACTIVE" },
+    { "managerId": "mcc-brightpath", "clientId": "acc-lotus", "owner": false, "status": "ACTIVE" },
+    { "managerId": "mcc-brightpath", "clientId": "acc-pacific", "owner": false, "status": "ACTIVE" },
+    { "managerId": "mcc-owner", "clientId": "acc-pacific", "owner": true, "status": "ACTIVE" },
+    { "managerId": "mcc-reporting", "clientId": "acc-pacific", "owner": false, "status": "ACTIVE" },
+    { "managerId": "mcc-agencyb", "clientId": "acc-pacific", "owner": false, "status": "PENDING" }
+  ],
+  "campaigns": [
+    { "id": "cmp-aurora-search", "accountId": "acc-aurora", "name": "Aurora search", "type": "SEARCH", "enabled": true, "impressions30d": 12000 },
+    { "id": "cmp-lotus-search", "accountId": "acc-lotus", "name": "Lotus search", "type": "SEARCH", "enabled": true, "impressions30d": 8000 },
+    { "id": "cmp-pacific-search", "accountId": "acc-pacific", "name": "Pacific search", "type": "SEARCH", "enabled": true, "impressions30d": 15000 }
+  ],
+  "products": [
+    {
+      "accountId": "acc-aurora",
+      "product": "MERCHANT_CENTER",
+      "eligibility": "RECOMMENDED",
+      "eligibilityReason": "Apparel is sold online. A product list would let shopping ads run.",
+      "eligibilityEvidence": "VERIFIED",
+      "eligibilitySource": "Account objective is e-commerce and campaigns are Search only.",
+      "relationship": "NOT_LINKED",
+      "relationshipEvidence": "VERIFIED",
+      "relationshipSource": "No product_link and no product_link_invitation for Merchant Center 7781xxxx.",
+      "externalId": "7781xxxx",
+      "externalAdminId": "priya",
+      "events": [],
+      "version": 1
+    },
+    {
+      "accountId": "acc-aurora",
+      "product": "GA4",
+      "eligibility": "RECOMMENDED",
+      "eligibilityReason": "Online sales need a purchase action in ads.",
+      "eligibilityEvidence": "VERIFIED",
+      "eligibilitySource": "Objective is online sales.",
+      "relationship": "ACTIVE",
+      "relationshipEvidence": "VERIFIED",
+      "relationshipSource": "product_link type GOOGLE_ANALYTICS is active.",
+      "externalId": "properties/1001",
+      "conversionEnabled": true,
+      "primaryForGoal": true,
+      "conversions30d": 38,
+      "events": [{ "date": "2026-10-02", "text": "Link active. Purchase action imported." }],
+      "version": 1
+    },
+    {
+      "accountId": "acc-aurora",
+      "product": "YOUTUBE",
+      "eligibility": "NOT_RELEVANT",
+      "eligibilityReason": "Search-only apparel account. No video objective.",
+      "eligibilityEvidence": "VERIFIED",
+      "eligibilitySource": "Campaigns are Search only. No video goal on the account.",
+      "relationship": "NOT_LINKED",
+      "relationshipEvidence": "VERIFIED",
+      "relationshipSource": "No YouTube product_link.",
+      "events": [],
+      "version": 1
+    },
+    {
+      "accountId": "acc-lotus",
+      "product": "MERCHANT_CENTER",
+      "eligibility": "RECOMMENDED",
+      "eligibilityReason": "The shop sells tea online. Performance Max is planned.",
+      "eligibilityEvidence": "VERIFIED",
+      "eligibilitySource": "E-commerce objective. Performance Max is planned, not yet a campaign.",
+      "relationship": "INVITATION_PENDING_RECEIVED",
+      "relationshipEvidence": "VERIFIED",
+      "relationshipSource": "product_link_invitation status PENDING_APPROVAL, created 2026-11-17, originated in Merchant Center.",
+      "externalId": "6644xxxx",
+      "externalAdminId": "sora",
+      "invitation": { "status": "PENDING_APPROVAL", "createdOn": "2026-11-17", "origin": "MC", "path": "A" },
+      "events": [{ "date": "2026-11-17", "text": "Merchant Center admin Sora proposed a link. Waiting for an Ads admin to accept." }],
+      "version": 3
+    },
+    {
+      "accountId": "acc-lotus",
+      "product": "GA4",
+      "eligibility": "RECOMMENDED",
+      "eligibilityReason": "Online sales.",
+      "eligibilityEvidence": "VERIFIED",
+      "eligibilitySource": "Objective includes online sales.",
+      "relationship": "ACTIVE",
+      "relationshipEvidence": "VERIFIED",
+      "relationshipSource": "product_link to the new GA4 property is active.",
+      "externalId": "properties/1002",
+      "awaitingData": true,
+      "conversionEnabled": true,
+      "primaryForGoal": true,
+      "conversions30d": 0,
+      "events": [{ "date": "2026-11-20", "text": "New property linked. No conversions recorded yet." }],
+      "version": 1
+    },
+    {
+      "accountId": "acc-lotus",
+      "product": "YOUTUBE",
+      "eligibility": "RECOMMENDED",
+      "eligibilityReason": "Brand video is part of the plan.",
+      "eligibilityEvidence": "VERIFIED",
+      "eligibilitySource": "Objective includes brand video.",
+      "relationship": "INVITATION_PENDING_SENT",
+      "relationshipEvidence": "VERIFIED",
+      "relationshipSource": "Ads-originated YouTube request is waiting on the channel owner.",
+      "externalId": "UClotus",
+      "channelOwnerId": "nia",
+      "invitation": { "status": "REQUESTED", "createdOn": "2026-11-18", "origin": "ADS" },
+      "events": [{ "date": "2026-11-18", "text": "Request sent from Google Ads. Channel owner Nia has not accepted." }],
+      "version": 2
+    },
+    {
+      "accountId": "acc-pacific",
+      "product": "MERCHANT_CENTER",
+      "eligibility": "RECOMMENDED",
+      "eligibilityReason": "The retailer sells bikes online.",
+      "eligibilityEvidence": "VERIFIED",
+      "eligibilitySource": "E-commerce objective.",
+      "relationship": "ACTIVE",
+      "relationshipEvidence": "VERIFIED",
+      "relationshipSource": "product_link to Merchant Center 5123xxxx has been active since 2026-11-05.",
+      "externalId": "5123xxxx",
+      "externalAdminId": "kiran",
+      "events": [{ "date": "2026-11-05", "text": "Link accepted by Ana (Ads admin)." }],
+      "version": 4
+    },
+    {
+      "accountId": "acc-pacific",
+      "product": "GA4",
+      "eligibility": "RECOMMENDED",
+      "eligibilityReason": "Online sales and store visits.",
+      "eligibilityEvidence": "VERIFIED",
+      "eligibilitySource": "Objective includes online sales.",
+      "relationship": "ACTIVE",
+      "relationshipEvidence": "VERIFIED",
+      "relationshipSource": "product_link to the GA4 property is active.",
+      "externalId": "properties/1003",
+      "conversionEnabled": true,
+      "primaryForGoal": true,
+      "conversions30d": 0,
+      "baselineWeekly": 40,
+      "dropWindow": "2026-11-19 to 2026-11-26",
+      "migrationOn": "2026-11-12",
+      "events": [
+        { "date": "2026-09-01", "text": "Purchase action imported and set primary for the goal." },
+        { "date": "2026-11-12", "text": "Site migration logged." }
+      ],
+      "version": 2
+    },
+    {
+      "accountId": "acc-pacific",
+      "product": "YOUTUBE",
+      "eligibility": "CONTEXT_DEPENDENT",
+      "eligibilityReason": "Useful only if Pacific starts running video. Search is the live objective.",
+      "eligibilityEvidence": "VERIFIED",
+      "eligibilitySource": "No video campaign. Objective is Search.",
+      "relationship": "NOT_LINKED",
+      "relationshipEvidence": "VERIFIED",
+      "relationshipSource": "No YouTube product_link.",
+      "events": [],
+      "version": 1
+    }
+  ],
+  "evalGrants": [
+    {
+      "personId": "asha",
+      "note": "Eval actor only. Admin on Aurora's ads account and on Merchant Center 7781xxxx, so path B can be selected. Not a displayed direct user.",
+      "adsAccountId": "acc-aurora",
+      "adsRole": "ADMIN",
+      "merchantId": "7781xxxx",
+      "merchantRole": "ADMIN"
+    }
+  ],
+  "fixtures": {
+    "rejectedAccountId": "acc-rejected",
+    "unknownAccountId": "acc-unknown",
+    "ga4HandoffAccountId": "acc-f20"
+  }
+}

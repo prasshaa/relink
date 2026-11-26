@@ -1,0 +1,8 @@
+node_modules
+dist
+.env
+.env.local
+.relink
+*.log
+.DS_Store
+coverage

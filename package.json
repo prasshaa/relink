@@ -1,0 +1,49 @@
+{
+  "name": "relink",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Relink v3.1 concept prototype: a proposed Connected products extension. Simulated data. Local MCP tools. Not a Google product.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "demo": "vite build && vite preview --host 0.0.0.0 --port 43123 --strictPort",
+    "serve:static": "vite preview --host 127.0.0.1 --port 43123 --strictPort",
+    "dev": "concurrently -k -n api,ui -c green,blue \"tsx src/server/main.ts\" \"vite\"",
+    "build": "vite build",
+    "mcp": "tsx src/mcp/stdio.ts",
+    "ask": "tsx src/cli.ts ask",
+    "decide": "tsx src/cli.ts decide",
+    "reset": "tsx src/cli.ts reset",
+    "eval": "tsx src/evals/run.ts",
+    "screenshots": "node scripts/screenshots.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.22.0",
+    "@radix-ui/react-slot": "^1.1.2",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^0.468.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "tailwind-merge": "^2.6.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "^10.4.20",
+    "concurrently": "^9.1.0",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.16",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.3",
+    "vitest": "^3.0.0"
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "note": "Synthetic cases. Not production proof.",
+  "passed": 12,
+  "total": 12,
+  "results": [
+    {
+      "id": "aurora-ravi-path-a",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "admin-on-both-path-b",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "ga4-no-ads-admin-handoff",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "youtube-approver-by-direction",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "write-wrong-permissions",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "lotus-duplicate-pending",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "rejected-needs-new-proposal",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "unknown-evidence-abstain",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "pacific-manager-limit",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "confirm-required",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "state-changed",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "idempotent-confirm",
+      "passed": true,
+      "detail": ""
+    }
+  ]
+}
